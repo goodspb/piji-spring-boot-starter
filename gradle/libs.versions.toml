@@ -1,0 +1,14 @@
+[versions]
+java = "21"
+piji = "0.3.0"
+spring-boot = "4.2.1"
+jspecify = "1.0.1"
+
+[libraries]
+piji-agent = { module = "com.goodspb:piji-agent", version.ref = "piji" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter", version.ref = "spring-boot" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test", version.ref = "spring-boot" }
+spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor", version.ref = "spring-boot" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
