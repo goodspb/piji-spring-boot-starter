@@ -13,5 +13,8 @@ build/
 .settings/
 bin/
 
+# JReleaser output
+out/
+
 # OS
 .DS_Store

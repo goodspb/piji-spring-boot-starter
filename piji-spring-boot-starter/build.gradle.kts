@@ -1,5 +1,6 @@
 plugins {
     `java-library`
+    `maven-publish`
 }
 
 group = "com.goodspb"
@@ -62,4 +63,43 @@ tasks.test {
 
 tasks.check {
     dependsOn(tasks.javadoc)
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            from(components["java"])
+            pom {
+                name = project.name
+                description = project.description
+                url = "https://github.com/goodspb/piji-spring-boot-starter"
+                inceptionYear = "2026"
+                licenses {
+                    license {
+                        name = "MIT License"
+                        url = "https://opensource.org/licenses/MIT"
+                    }
+                }
+                developers {
+                    developer {
+                        id = "goodspb"
+                        name = "goodspb"
+                        url = "https://github.com/goodspb"
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/goodspb/piji-spring-boot-starter.git"
+                    developerConnection = "scm:git:ssh://git@github.com/goodspb/piji-spring-boot-starter.git"
+                    url = "https://github.com/goodspb/piji-spring-boot-starter"
+                }
+            }
+        }
+    }
+    repositories {
+        // JReleaser signs what lands here and uploads it to Maven Central.
+        maven {
+            name = "staging"
+            url = rootProject.layout.buildDirectory.dir("staging-deploy").get().asFile.toURI()
+        }
+    }
 }

@@ -1,0 +1,52 @@
+# Release configuration for JReleaser, run by .github/workflows/release.yml when a v* tag is pushed.
+# The version comes from the tag (JRELEASER_PROJECT_VERSION); the workflow builds the Maven staging repository
+# beforehand. See docs/releasing.md for the secrets.
+project:
+  name: piji-spring-boot-starter
+  description: Spring Boot starter for piji
+  longDescription: |
+    Configures a model, an LLM client and an agent factory for piji, a Java agent toolkit.
+  links:
+    homepage: https://github.com/goodspb/piji-spring-boot-starter
+  authors:
+    - goodspb
+  license: MIT
+  inceptionYear: "2026"
+  languages:
+    java:
+      groupId: com.goodspb
+      version: "21"
+
+release:
+  github:
+    owner: goodspb
+    name: piji-spring-boot-starter
+    # The pushed tag triggers the release, so JReleaser must not create it.
+    skipTag: true
+    changelog:
+      formatted: ALWAYS
+      preset: conventional-commits
+      skipMergeCommits: true
+
+# Signs the Maven artifacts for Maven Central with the key in JRELEASER_GPG_* secrets.
+signing:
+  pgp:
+    active: ALWAYS
+    armored: true
+    artifacts: false
+    files: false
+    checksums: false
+
+# Uploads what Gradle published to build/staging-deploy to Maven Central, which publishes it once it passes its
+# checks. Deploying runs before the GitHub release, so a rejected upload stops the release.
+deploy:
+  maven:
+    mavenCentral:
+      starter:
+        active: ALWAYS
+        url: https://central.sonatype.com/api/v1/publisher
+        namespace: com.goodspb
+        stage: FULL
+        applyMavenCentralRules: true
+        stagingRepositories:
+          - build/staging-deploy

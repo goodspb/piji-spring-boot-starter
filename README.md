@@ -2,7 +2,27 @@
 
 A Spring Boot starter for [piji](https://github.com/goodspb/piji), a Java agent toolkit.
 
-> **Status:** experimental and not yet released. Needs Java 21 and Spring Boot 4.
+> **Status:** experimental. Expect breaking changes before 1.0. Needs Java 21 and Spring Boot 4.
+
+## Install
+
+With Gradle:
+
+```kotlin
+dependencies {
+    implementation("com.goodspb:piji-spring-boot-starter:0.1.0")
+}
+```
+
+With Maven:
+
+```xml
+<dependency>
+  <groupId>com.goodspb</groupId>
+  <artifactId>piji-spring-boot-starter</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
 
 ## Use
 
@@ -74,3 +94,4 @@ export OPENAI_API_KEY=...
 ## Build
 
 `./gradlew check` compiles, tests and checks the Javadoc. Tests never call a real model.
+See [docs/releasing.md](docs/releasing.md) for releases.
