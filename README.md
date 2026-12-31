@@ -12,7 +12,14 @@ piji:
   system-prompt: You are a helpful assistant.
 ```
 
-Set the key in the provider's environment variable (`ANTHROPIC_API_KEY`), or in `piji.api-key`, which wins.
+The model can come from any provider piji supports. Set the key in that provider's environment variable, or in
+`piji.api-key`, which wins:
+
+| Provider | Example model | Environment variable |
+|---|---|---|
+| Anthropic | `anthropic/claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
+| OpenAI | `openai/gpt-6.1-terra` | `OPENAI_API_KEY` |
+
 Then create one agent per conversation:
 
 ```java
@@ -47,6 +54,22 @@ for concurrent use.
 Define your own `ModelRegistry`, `Model`, `PijiAi`, `AgentOptions` or `AgentFactory` bean to replace the default.
 Your own `PijiAi` ignores `piji.api-key`, and your own `AgentOptions` ignores the other properties and the tool
 beans.
+
+## Sample
+
+[`samples/chat`](samples/chat) is a chat application: a page, conversations, streamed replies, a tool and abort.
+It starts with a scripted offline model, so it needs no API key:
+
+```sh
+./gradlew :samples:chat:bootRun      # then open http://127.0.0.1:8080/
+```
+
+To use a real model, set its key in the environment and name it, for example with OpenAI:
+
+```sh
+export OPENAI_API_KEY=...
+./gradlew :samples:chat:bootRun --args='--piji.model=openai/gpt-6.1-terra'
+```
 
 ## Build
 

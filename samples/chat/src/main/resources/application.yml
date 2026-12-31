@@ -1,0 +1,14 @@
+server:
+  # Loopback only: the sample has no authentication.
+  address: 127.0.0.1
+spring:
+  application:
+    name: piji-chat
+  mvc:
+    problemdetails:
+      enabled: true
+piji:
+  system-prompt: >-
+    You are a demo assistant. You can look up the current time with the current_time tool. Keep answers short.
+  # Set a model to replace the offline demo, such as:
+  # model: anthropic/claude-sonnet-5-5
