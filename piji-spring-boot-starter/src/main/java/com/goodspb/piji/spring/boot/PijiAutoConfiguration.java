@@ -1,8 +1,10 @@
 package com.goodspb.piji.spring.boot;
 
+import com.goodspb.piji.agent.AfterToolCall;
 import com.goodspb.piji.agent.Agent;
 import com.goodspb.piji.agent.AgentOptions;
 import com.goodspb.piji.agent.AgentTool;
+import com.goodspb.piji.agent.BeforeToolCall;
 import com.goodspb.piji.ai.Model;
 import com.goodspb.piji.ai.ModelRegistry;
 import com.goodspb.piji.ai.PijiAi;
@@ -75,25 +77,35 @@ public class PijiAutoConfiguration {
     }
 
     /**
-     * The options every agent starts with. They include all {@link AgentTool} beans, in {@code @Order} order.
-     * Agents share these tools, so they must be safe for concurrent use.
+     * The options every agent starts with. They include all {@link AgentTool}, {@link BeforeToolCall} and
+     * {@link AfterToolCall} beans, in {@code @Order} order. Agents share these beans, so they must be safe for
+     * concurrent use.
      *
      * @param model the model
      * @param ai the client
      * @param properties the configuration
      * @param tools the application's tools
+     * @param beforeToolCall the hooks that may block a tool call; the first to block wins
+     * @param afterToolCall the hooks that may change a tool's result, each seeing the changes before it
      * @return the options
      */
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnBean(Model.class)
     public AgentOptions pijiAgentOptions(
-            Model model, PijiAi ai, PijiProperties properties, ObjectProvider<AgentTool> tools) {
+            Model model,
+            PijiAi ai,
+            PijiProperties properties,
+            ObjectProvider<AgentTool> tools,
+            ObjectProvider<BeforeToolCall> beforeToolCall,
+            ObjectProvider<AfterToolCall> afterToolCall) {
         return AgentOptions.builder(model)
                 .ai(ai)
                 .systemPrompt(properties.systemPrompt())
                 .thinking(properties.thinking())
                 .tools(tools.orderedStream().toList())
+                .beforeToolCall(ToolHooks.before(beforeToolCall.orderedStream().toList()))
+                .afterToolCall(ToolHooks.after(afterToolCall.orderedStream().toList()))
                 .build();
     }
 
@@ -107,7 +119,11 @@ public class PijiAutoConfiguration {
     @ConditionalOnMissingBean
     @ConditionalOnBean(AgentOptions.class)
     public AgentFactory pijiAgentFactory(AgentOptions options) {
-        return () -> new Agent(options);
+        return customizer -> {
+            AgentOptions.Builder builder = options.toBuilder();
+            customizer.accept(builder);
+            return new Agent(builder.build());
+        };
     }
 
     /**
