@@ -10,7 +10,7 @@ With Gradle:
 
 ```kotlin
 dependencies {
-    implementation("com.goodspb:piji-spring-boot-starter:0.1.0")
+    implementation("com.goodspb:piji-spring-boot-starter:0.2.0")
 }
 ```
 
@@ -20,7 +20,7 @@ With Maven:
 <dependency>
   <groupId>com.goodspb</groupId>
   <artifactId>piji-spring-boot-starter</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
@@ -109,7 +109,7 @@ Agents share the tool and hook beans, so these must be safe for concurrent use.
 
 ### Checking tool calls
 
-_Since 0.2.0._ A `BeforeToolCall` bean can block a call. The model sees the reason and can react to it:
+A `BeforeToolCall` bean can block a call. The model sees the reason and can react to it:
 
 ```java
 @Bean
@@ -125,7 +125,7 @@ hooks, they run in `@Order` order: the first to block wins, and each `AfterToolC
 
 ### Options for one conversation
 
-_Since 0.2.0._ `create` takes changes to the options, for example for the current user:
+`create` takes changes to the options, for example for the current user:
 
 ```java
 Agent agent = agents.create(options -> options
@@ -156,7 +156,7 @@ and `agent.replaceMessages(...)` restores them. The [sample](#sample) streams th
 
 ## Stored conversations
 
-_Since 0.2.0._ With an `AgentFactory`, a conversation is gone when the application stops, and it fails once it is
+With an `AgentFactory`, a conversation is gone when the application stops, and it fails once it is
 longer than the model's context window. Define a `SessionStore` bean, and a `SessionAgentFactory` keeps conversations
 there and summarizes the older part of a long one:
 
