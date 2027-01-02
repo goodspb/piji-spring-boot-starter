@@ -2,6 +2,10 @@ package com.goodspb.piji.samples.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.goodspb.piji.agent.LlmMessage;
+import com.goodspb.piji.ai.UserMessage;
+import com.goodspb.piji.session.SessionAgent;
+import com.goodspb.piji.spring.boot.SessionAgentFactory;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -20,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +34,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Timeout(value = 30, unit = TimeUnit.SECONDS)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.datasource.url=jdbc:h2:mem:chat;DB_CLOSE_DELAY=-1")
 class ChatApplicationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -75,6 +81,37 @@ class ChatApplicationTest {
 
         assertThat(text(events(message(id, "hello").body()))).isEqualTo("(offline demo) You said: hello");
         assertThat(text(events(message(id, "again").body()))).isEqualTo("(offline demo) You said: again");
+    }
+
+    /** Another application on the same database, as after a restart or behind a load balancer. */
+    @Test
+    void anotherApplicationGoesOnWithTheConversation() throws Exception {
+        String id = newSession();
+        events(message(id, "hello").body());
+
+        try (var other = new SpringApplicationBuilder(ChatApplication.class).run("--server.port=0",
+                "--spring.datasource.url=jdbc:h2:mem:chat;DB_CLOSE_DELAY=-1")) {
+            SessionAgent agent = other.getBean(SessionAgentFactory.class).open(id);
+            agent.prompt("again").join();
+            assertThat(agent.state().messages()).filteredOn(m -> m instanceof LlmMessage(UserMessage user)).hasSize(2);
+        }
+
+        JsonNode history = JSON.readTree(send("GET", "/sessions/" + id + "/messages", "").body());
+        assertThat(history.valueStream().map(message -> message.path("role").asString() + ": "
+                + message.path("text").asString())).containsExactly(
+                "user: hello", "assistant: (offline demo) You said: hello",
+                "user: again", "assistant: (offline demo) You said: again");
+    }
+
+    @Test
+    void deletingASessionEndsItsRun() throws Exception {
+        String id = newSession();
+        HttpResponse<InputStream> running = message(id, LONG_TEXT);
+
+        assertThat(send("DELETE", "/sessions/" + id, "").statusCode()).isEqualTo(204);
+
+        assertThat(events(running.body()).getLast().name()).isEqualTo("done");
+        assertThat(send("GET", "/sessions/" + id + "/messages", "").statusCode()).isEqualTo(404);
     }
 
     @Test

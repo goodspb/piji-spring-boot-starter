@@ -1,6 +1,6 @@
 [versions]
 java = "21"
-piji = "0.3.0"
+piji = "0.4.0"
 # What the build tests with, and what the sample runs on.
 spring-boot = "4.2.1"
 # The oldest supported version, which the starter compiles against and declares. A newer one here would upgrade
@@ -9,13 +9,15 @@ spring-boot-oldest = "4.0.0"
 jspecify = "1.0.1"
 
 [libraries]
-piji-agent = { module = "com.goodspb:piji-agent", version.ref = "piji" }
+piji-session = { module = "com.goodspb:piji-session", version.ref = "piji" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter", version.ref = "spring-boot-oldest" }
+spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc", version.ref = "spring-boot" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test", version.ref = "spring-boot" }
 spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor", version.ref = "spring-boot" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc", version.ref = "spring-boot" }
+h2 = { module = "com.h2database:h2" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]

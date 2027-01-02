@@ -1,7 +1,7 @@
 package com.goodspb.piji.samples.chat;
 
 import com.goodspb.piji.agent.AgentEvent;
-import com.goodspb.piji.agent.AgentMessage;
+import com.goodspb.piji.agent.AgentState;
 import com.goodspb.piji.agent.LlmMessage;
 import com.goodspb.piji.ai.AssistantEvent;
 import com.goodspb.piji.ai.AssistantMessage;
@@ -49,7 +49,6 @@ sealed interface ChatEvent {
                     List.of(new ToolStart(start.toolCallId(), start.toolName(), start.args()));
             case AgentEvent.ToolExecutionEnd end ->
                     List.of(new ToolEnd(end.toolCallId(), end.toolName(), end.isError(), end.result().text()));
-            case AgentEvent.AgentEnd end -> finish(end.newMessages());
             default -> List.of();
         };
     }
@@ -59,12 +58,11 @@ sealed interface ChatEvent {
         return List.of(new Failed(message), new Done("error"));
     }
 
-    private static List<ChatEvent> finish(List<AgentMessage> messages) {
-        if (messages.isEmpty() || !(messages.getLast() instanceof LlmMessage(AssistantMessage reply))) {
-            return List.of(new Done("stop"));
-        }
-        if (reply.stopReason() == StopReason.ERROR) {
-            return failure(String.valueOf(reply.errorMessage()));
+    /** The end of a run, which is not the agent's last event: it may retry after summarizing the conversation. */
+    static List<ChatEvent> end(AgentState state) {
+        if (!(state.messages().getLast() instanceof LlmMessage(AssistantMessage reply))
+                || reply.stopReason() == StopReason.ERROR) {
+            return failure(String.valueOf(state.errorMessage()));
         }
         return List.of(new Done(reply.stopReason().name().toLowerCase(Locale.ROOT)));
     }

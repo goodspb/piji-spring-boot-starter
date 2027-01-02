@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: piji-chat
+  datasource:
+    # A file, so conversations are still there after a restart. By default H2 writes up to half a second late, and
+    # a crash would lose that.
+    url: jdbc:h2:file:./build/chat;WRITE_DELAY=0
+  sql:
+    init:
+      # Runs schema.sql in a database that is not in memory, too. Use a migration tool in production.
+      mode: always
   mvc:
     problemdetails:
       enabled: true

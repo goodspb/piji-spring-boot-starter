@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.spring.boot)
 }
 
-description = "A chat application on the piji starter: conversations, streamed replies and abort."
+description = "A chat application on the piji starter: stored conversations, streamed replies and abort."
 
 val javaVersion = libs.versions.java.get().toInt()
 
@@ -18,6 +18,8 @@ dependencies {
     implementation(enforcedPlatform(libs.spring.boot.dependencies))
     implementation(project(":piji-spring-boot-starter"))
     implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.jdbc)
+    runtimeOnly(libs.h2)
     compileOnly(libs.jspecify)
 
     testImplementation(libs.spring.boot.starter.test)

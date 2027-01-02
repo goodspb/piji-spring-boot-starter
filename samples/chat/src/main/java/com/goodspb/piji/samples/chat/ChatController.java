@@ -1,14 +1,14 @@
 package com.goodspb.piji.samples.chat;
 
-import com.goodspb.piji.agent.Agent;
-import com.goodspb.piji.agent.Subscription;
-import com.goodspb.piji.samples.chat.ChatSessions.ChatSession;
+import com.goodspb.piji.samples.chat.ChatSessions.ChatMessage;
+import com.goodspb.piji.session.SessionAgent;
 import java.io.IOException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,38 +39,39 @@ class ChatController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Created create() {
-        return sessions.create()
-                .map(session -> new Created(session.id()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "Too many sessions; delete one first"));
+        return new Created(sessions.create());
+    }
+
+    /** What was said so far, to show a conversation again. */
+    @GetMapping("/{id}/messages")
+    List<ChatMessage> history(@PathVariable("id") String id) {
+        requireSession(id);
+        return sessions.history(id);
     }
 
     /** Runs the agent on the message and streams {@link ChatEvent}s until the run ends. */
     @PostMapping("/{id}/messages")
     SseEmitter message(@PathVariable("id") String id, @RequestBody Message message) {
-        ChatSession session = session(id);
+        requireSession(id);
         String text = message.text();
         if (text == null || text.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected some text");
         }
-        if (!session.busy().compareAndSet(false, true)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This session is already answering a message");
-        }
+        SessionAgent agent = sessions.begin(id).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.CONFLICT, "This session is already answering a message"));
         var emitter = new SseEmitter(NO_TIMEOUT);
-        Agent agent = session.agent();
-        Subscription subscription = agent.subscribe(event -> {
+        agent.subscribe(event -> {
             if (!send(emitter, ChatEvent.from(event))) {
                 // The client went away: stop the run instead of paying for an answer nobody reads.
                 agent.abort();
             }
         });
-        // The run has its own thread, so the request thread is free while the reply streams.
+        // The run has its own thread, so the request thread is free while the reply streams. It ends after the
+        // conversation was summarized, if it had grown too long.
         agent.prompt(text).whenComplete((done, error) -> {
-            subscription.close();
-            if (error != null) {
-                send(emitter, ChatEvent.failure(String.valueOf(error.getMessage())));
-            }
-            session.busy().set(false);
+            sessions.end(id);
+            send(emitter, error == null ? ChatEvent.end(agent.state())
+                    : ChatEvent.failure(String.valueOf(error.getMessage())));
             emitter.complete();
         });
         return emitter;
@@ -79,18 +80,22 @@ class ChatController {
     @PostMapping("/{id}/abort")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void abort(@PathVariable("id") String id) {
-        session(id).agent().abort();
+        requireSession(id);
+        sessions.abort(id);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable("id") String id) {
-        sessions.delete(session(id).id());
+        requireSession(id);
+        sessions.delete(id);
     }
 
-    private ChatSession session(String id) {
-        return sessions.find(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No session " + id));
+    /** With users, also check here that the session is theirs. */
+    private void requireSession(String id) {
+        if (!sessions.exists(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No session " + id);
+        }
     }
 
     /** Sends the events; returns {@code false} if the client is gone. */

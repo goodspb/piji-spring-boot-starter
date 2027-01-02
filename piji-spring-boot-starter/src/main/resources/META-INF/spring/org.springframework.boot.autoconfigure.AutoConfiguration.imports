@@ -1,1 +1,2 @@
 com.goodspb.piji.spring.boot.PijiAutoConfiguration
+com.goodspb.piji.spring.boot.PijiSessionAutoConfiguration

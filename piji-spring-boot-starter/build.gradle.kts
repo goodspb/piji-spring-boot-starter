@@ -17,7 +17,8 @@ java {
 }
 
 dependencies {
-    api(libs.piji.agent)
+    // Brings piji-agent and piji-ai.
+    api(libs.piji.session)
     api(libs.spring.boot.starter)
     compileOnly(libs.jspecify)
     annotationProcessor(libs.spring.boot.configuration.processor)
